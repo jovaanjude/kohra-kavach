@@ -9,7 +9,7 @@ variable "alert_email" {
   type        = string
 
   validation {
-    condition     = can(regex("^[^@\s]+@[^@\s]+\.[^@\s]+$", var.alert_email))
+    condition     = can(regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", var.alert_email))
     error_message = "alert_email must be a valid email address."
   }
 }

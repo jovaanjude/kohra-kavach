@@ -73,7 +73,6 @@ This is a traffic model in which every driver has the app and slows down when wa
 ## Limitations
 
 - It has not been tested on a live expressway.
-- It knows which side of the expressway a car is on, not which lane: phone GPS is not accurate enough. Every lane behind the hazard is warned.
 - It helps only where enough drivers use it, and it needs a mobile signal.
 - It covers two expressways: Yamuna, and a short stretch of the Eastern Peripheral.
 - The browser must stay open on the screen. Web apps cannot detect braking in the background.

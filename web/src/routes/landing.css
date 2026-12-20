@@ -1,37 +1,74 @@
 .ld {
+  --pad: clamp(1.1rem, 6vw, 6rem);
   background: var(--fog-night);
   color: var(--mist);
 }
 .ld a {
   color: inherit;
 }
+
+/* Opening: the simulation fills the screen, the sign hangs over the road */
 .ld-hero {
   position: relative;
   display: grid;
-  min-height: min(78vh, 46rem);
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 2rem clamp(1rem, 5vw, 5rem);
+  align-items: center;
+  min-height: max(100svh, 38rem);
+  padding: 6rem var(--pad) 4rem;
   overflow: hidden;
 }
 .ld-hero video,
-.ld-hero img {
+.ld-hero > img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
+/* Keeps the headline readable over the moving picture */
+.ld-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(90deg, rgb(35 43 48 / 0.94) 0%, rgb(35 43 48 / 0.78) 38%, rgb(35 43 48 / 0) 68%);
+}
+.ld-hero > :is(.ld-brand, .ld-lead, .kk-sign, .ld-tag) {
+  z-index: 2;
+}
 .ld-brand {
   position: absolute;
-  top: 1.25rem;
-  left: clamp(1rem, 5vw, 4rem);
+  top: 1.5rem;
+  left: var(--pad);
   margin: 0;
+  color: var(--stud-white);
   font-size: var(--step-2);
-  font-weight: 700;
+  font-weight: 800;
+}
+.ld-lead {
+  position: relative;
+}
+.ld-lead h1 {
+  max-width: 9ch;
+  margin: 0 0 1.25rem;
+  color: var(--stud-white);
+  font-size: clamp(3.05rem, 7.4vw, 6.6rem);
+  font-weight: 850;
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+}
+.ld-lead p {
+  max-width: 32ch;
+  margin: 0 0 2rem;
+  font-size: var(--step-2);
+  line-height: 1.35;
 }
 .ld-hero .kk-sign {
-  align-self: center;
-  width: min(26rem, calc(100% - 2rem));
-  margin: 5rem clamp(1rem, 7vw, 7rem) 2rem auto;
+  justify-self: end;
+  width: min(27rem, 100%);
   padding: 2rem 1.5rem 1.6rem;
+  animation: ld-drop 300ms ease-out;
 }
 .ld-hero .kk-sign span {
   font-size: var(--step-4);
@@ -39,93 +76,257 @@
   line-height: 1.15;
 }
 .ld-hero .kk-sign strong {
-  font-size: var(--step-8);
+  font-size: clamp(4.768rem, 8.4vw, 7.4rem);
   font-weight: 800;
   line-height: 1.05;
+}
+@keyframes ld-drop {
+  from {
+    transform: translateY(-100vh);
+  }
 }
 .ld-tag {
   position: absolute;
   right: 1rem;
   bottom: 0.75rem;
-  font-size: var(--step--1);
+  font-size: var(--step-0);
 }
-.ld-lead {
-  padding: 2rem clamp(1rem, 5vw, 4rem) 3rem;
-}
-.ld-lead h1 {
-  max-width: 24ch;
-  margin: 0 0 1.5rem;
-  font-size: clamp(1.95rem, 4.5vw, 3.05rem);
-  line-height: 1.15;
-  text-wrap: balance;
-}
+
 .ld-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
 }
-.ld-actions a {
-  padding: 0.8rem 1.4rem;
-  border: 2px solid var(--mist);
+.ld-actions :is(a, button) {
+  padding: 0.85rem 1.5rem;
+  border: 2px solid currentcolor;
   border-radius: 6px;
+  background: none;
+  color: var(--stud-white);
+  font: inherit;
   font-size: var(--step-1);
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
+  cursor: pointer;
 }
-.ld-actions a:first-child {
-  background: var(--mist);
-  color: var(--fog-night);
+.ld-actions .ld-primary {
+  border-color: var(--sodium);
+  background: var(--sodium);
+  color: var(--day-ink);
 }
+
 .ld section {
-  padding: 3rem clamp(1rem, 5vw, 4rem);
-  border-top: 1px solid var(--rule);
+  padding: clamp(3.5rem, 8vw, 7rem) var(--pad);
+}
+.ld section > :is(h2, p) {
+  margin-top: 0;
 }
 .ld h2 {
-  margin: 0 0 0.75rem;
-  font-size: var(--step-4);
-  line-height: 1.2;
+  max-width: 20ch;
+  margin-bottom: 1.25rem;
+  color: var(--stud-white);
+  font-size: clamp(2.2rem, 5vw, 4.2rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
 }
 .ld section p {
-  max-width: 62ch;
+  max-width: 58ch;
   font-size: var(--step-1);
 }
 .ld-diagram {
   display: block;
   width: 100%;
-  max-width: 70rem;
   height: auto;
-  margin: 1.5rem 0;
+  margin: 2rem 0;
   font-family: var(--font-latin);
 }
 .ld-scroll {
   overflow-x: auto;
 }
-.ld table {
-  width: 100%;
-  max-width: 60rem;
-  margin: 1.5rem 0;
-  border-collapse: collapse;
-  font-size: var(--step-0);
+
+.ld .ld-day {
+  background: var(--day-paper);
+  color: var(--day-ink);
 }
-.ld th,
-.ld td {
-  padding: 0.65rem 1rem 0.65rem 0;
-  border-bottom: 1px solid var(--rule);
-  text-align: left;
-  vertical-align: top;
-}
-.ld footer {
-  padding: 1.5rem clamp(1rem, 5vw, 4rem) 2.5rem;
-  border-top: 1px solid var(--rule);
-  color: var(--text-muted);
+.ld-day h2 {
+  color: var(--day-ink);
 }
 
-@media (max-width: 640px) {
+/* Lane marks run while traffic moves; the near side stops when the car brakes */
+.ld-dash {
+  animation: ld-lane 0.9s linear infinite;
+}
+.ld-dash-back {
+  animation-direction: reverse;
+}
+.is-braked .ld-dash:not(.ld-dash-back) {
+  animation-play-state: paused;
+}
+@keyframes ld-lane {
+  to {
+    transform: translateX(-120px);
+  }
+}
+.ld section .ld-status {
+  min-height: 3em;
+  margin: 1.25rem 0 0;
+}
+
+.ld section.ld-compare {
+  padding-inline: 0;
+  padding-block: 0 clamp(2.5rem, 5vw, 4rem);
+}
+.ld-compare > :is(h2, p) {
+  margin-inline: var(--pad);
+}
+.ld-panes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin: 2rem 0;
+}
+.ld-panes figure {
+  margin: 0;
+}
+.ld-panes img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+.ld-panes figcaption {
+  padding: 1.25rem var(--pad) 0;
+  font-size: var(--step-2);
+  font-weight: 600;
+  line-height: 1.25;
+}
+.ld-panes strong {
+  display: block;
+  color: var(--stud-white);
+  font-size: clamp(4.768rem, 12vw, 10rem);
+  font-weight: 850;
+  line-height: 0.95;
+}
+.ld-panes .ld-hazard {
+  color: var(--reflector-red);
+}
+
+.ld .ld-aws {
+  background: var(--sign-green);
+  color: var(--stud-white);
+}
+.ld-results {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem clamp(2rem, 7vw, 7rem);
+  margin: 2.5rem 0 1.5rem;
+}
+.ld-results div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.ld-results dt {
+  font-size: var(--step-1);
+}
+.ld-results dd {
+  margin: 0;
+  font-size: clamp(3.4rem, 7vw, 6rem);
+  font-weight: 850;
+  line-height: 1;
+}
+/* The services as stops along a road line */
+.ld-route {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  margin: 3.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ld-route li {
+  position: relative;
+  padding: 2.25rem 1.25rem 0 0;
+}
+.ld-route li::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  background: var(--stud-white);
+}
+.ld-route li::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--sodium);
+}
+.ld-route strong {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: var(--step-2);
+  line-height: 1.2;
+}
+
+.ld section.ld-end p {
+  margin-top: 2.5rem;
+}
+.ld footer {
+  padding: 1.5rem var(--pad) 2.5rem;
+  border-top: 1px solid var(--rule);
+}
+
+@media (max-width: 800px) {
+  .ld-hero {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: space-between;
+    padding-top: 5rem;
+  }
+  .ld-hero::before {
+    background: linear-gradient(0deg, rgb(35 43 48 / 0.96) 0%, rgb(35 43 48 / 0.82) 50%, rgb(35 43 48 / 0.1) 85%);
+  }
   .ld-hero .kk-sign {
-    margin-inline: auto;
+    order: -1;
+    justify-self: center;
+    width: min(19rem, 100%);
+    padding: 1.4rem 1rem 1.1rem;
+  }
+  .ld-hero .kk-sign span {
+    font-size: var(--step-3);
+  }
+  .ld-lead p {
+    font-size: var(--step-1);
   }
   /* Readable labels; the drawing scrolls sideways instead of shrinking. */
-  .ld-diagram {
-    min-width: 40rem;
+  .ld-road {
+    width: 46rem;
+  }
+  .ld-stopping text {
+    font-size: 44px;
+  }
+  .ld-panes figcaption {
+    padding-inline: 1.1rem;
+    font-size: var(--step-1);
+  }
+  .ld-route {
+    grid-template-columns: 1fr;
+  }
+  .ld-route li {
+    padding: 0 0 1.75rem 2.5rem;
+  }
+  .ld-route li::before {
+    top: 4px;
+    left: 8px;
+    width: 4px;
+    height: 100%;
+  }
+  .ld-route li::after {
+    top: 4px;
   }
 }

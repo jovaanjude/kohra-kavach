@@ -34,12 +34,18 @@ const C = {
   head: new THREE.Color(2.4, 2.2, 1.7),
   amber: new THREE.Color(tokens.sodium).multiplyScalar(5),
   off: new THREE.Color(0.05, 0.03, 0.02),
-  marker: new THREE.Color(tokens.reflectorRed).multiplyScalar(5),
   stud: new THREE.Color(tokens.studWhite).multiplyScalar(1.3),
   lampGlow: new THREE.Color(tokens.sodium).multiplyScalar(2.6),
-  carBody: new THREE.Color('#3d4549'),
-  truckBody: new THREE.Color('#4a5054'),
+  glass: new THREE.Color('#10171b'),
+  cargo: new THREE.Color('#d9822b'),
+  truckCab: new THREE.Color('#2f6fb0'),
+  beam: new THREE.Color('#ffe9b8').multiplyScalar(0.5),
+  haloWarned: new THREE.Color('#22c98a').multiplyScalar(2.2),
+  haloCrashed: new THREE.Color(tokens.reflectorRed).multiplyScalar(2.4),
 };
+
+/** Car paint, as seen on Indian roads: mostly white and silver, some red and blue. */
+const PAINT = ['#e8ecec', '#c9d0d2', '#b8322a', '#e8ecec', '#2d5f94', '#8d979b', '#d6b23c'].map((c) => new THREE.Color(c));
 
 function chainageOf(x: number): number {
   return SIM.startChainageM + x;
@@ -121,6 +127,29 @@ function glowTexture(): THREE.Texture {
   return t;
 }
 
+/** Painted lane dashes: 3 m long, every 9 m. */
+function Dashes({ rf, from, to, lefts }: { rf: RoadFrame; from: number; to: number; lefts: number[] }) {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  const per = Math.floor((to - from) / 9);
+  useLayoutEffect(() => {
+    const m = ref.current;
+    if (!m) return;
+    lefts.forEach((l, k) => {
+      for (let i = 0; i < per; i++) {
+        const p = placeAt(rf, from + i * 9, l);
+        setBox(m, k * per + i, p.x, 0.02, p.z, p.yaw, 0.18, 0.02, 3);
+      }
+    });
+    m.instanceMatrix.needsUpdate = true;
+  }, [rf, from, lefts, per]);
+  return (
+    <instancedMesh ref={ref} args={[undefined, undefined, per * lefts.length]} frustumCulled={false}>
+      <boxGeometry />
+      <meshStandardMaterial color="#e9ecea" roughness={0.7} />
+    </instancedMesh>
+  );
+}
+
 function Road({ rf }: { rf: RoadFrame }) {
   const studTex = useMemo(() => glowTexture(), []);
   const from = SIM.startChainageM - 500;
@@ -136,6 +165,10 @@ function Road({ rf }: { rf: RoadFrame }) {
       ground: ribbon(rf, from, to, 400, -420, -0.06),
       barrierA: wall(rf, from, to, OPPOSITE_LEFT_M / 2 + 0.4, 0.3, 0.85),
       barrierB: wall(rf, from, to, OPPOSITE_LEFT_M / 2 - 0.4, 0.3, 0.85),
+      edges: [HALF_ROAD - 0.15, -HALF_ROAD + 0.15, OPPOSITE_LEFT_M + HALF_ROAD - 0.15, OPPOSITE_LEFT_M - HALF_ROAD + 0.15].map((l) =>
+        ribbon(rf, from, to, l + 0.1, l - 0.1, 0.02),
+      ),
+      dashes: [LANE_W / 2, -LANE_W / 2].flatMap((l) => [l, OPPOSITE_LEFT_M - l]),
       studs: points(rf, from, to, STUD_SPACING, [...laneLines, ...laneLines.map((l) => OPPOSITE_LEFT_M - l)], 0.05),
     };
   }, [rf, from, to]);
@@ -143,17 +176,23 @@ function Road({ rf }: { rf: RoadFrame }) {
   return (
     <group>
       <mesh geometry={geo.ground}>
-        <meshStandardMaterial color="#14191a" roughness={1} />
+        <meshStandardMaterial color="#26342c" roughness={1} />
       </mesh>
       <mesh geometry={geo.median}>
-        <meshStandardMaterial color="#1b211f" roughness={1} />
+        <meshStandardMaterial color="#34473a" roughness={1} />
       </mesh>
       <mesh geometry={geo.road}>
-        <meshStandardMaterial color="#2b3033" roughness={0.92} />
+        <meshStandardMaterial color="#4a5358" roughness={0.85} />
       </mesh>
       <mesh geometry={geo.opposite}>
-        <meshStandardMaterial color="#2b3033" roughness={0.92} />
+        <meshStandardMaterial color="#4a5358" roughness={0.85} />
       </mesh>
+      {geo.edges.map((g, i) => (
+        <mesh key={i} geometry={g}>
+          <meshStandardMaterial color="#e9ecea" roughness={0.7} side={THREE.DoubleSide} />
+        </mesh>
+      ))}
+      <Dashes rf={rf} from={from} to={to} lefts={geo.dashes} />
       {[geo.barrierA, geo.barrierB].map((g, i) => (
         <mesh key={i} geometry={g}>
           <meshStandardMaterial color="#7b858a" metalness={0.6} roughness={0.45} side={THREE.DoubleSide} />
@@ -254,74 +293,139 @@ function setBox(m: THREE.InstancedMesh, i: number, x: number, y: number, z: numb
   m.setMatrixAt(i, tmpM);
 }
 
-/** Lights are drawn larger from the drone so they stay visible at 700 m, as in aerial footage. */
-function Vehicles({ sim, rf, lightScale }: { sim: () => SimState; rf: RoadFrame; lightScale: number }) {
+/** Headlight pool on the road: bright at the car, fading ahead. */
+function beamTexture(): THREE.Texture {
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 128;
+  const g = c.getContext('2d')!;
+  const img = g.createImageData(64, 128);
+  for (let y = 0; y < 128; y++) {
+    const along = 1 - y / 127; // 0 at the car (bottom), 1 far ahead
+    for (let x = 0; x < 64; x++) {
+      const across = Math.abs(x - 31.5) / 32 / (0.35 + 0.65 * along);
+      const v = Math.max(0, 1 - across * across) * (1 - along) ** 1.4 * Math.min(1, along * 12);
+      img.data.set([255, 255, 255, Math.round(255 * v)], (y * 64 + x) * 4);
+    }
+  }
+  g.putImageData(img, 0, 0);
+  return new THREE.CanvasTexture(c);
+}
+
+/** A flat unit square on the road, its top edge pointing forward. */
+function floorPlane() {
+  return new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+}
+
+/** Lower body, glasshouse and roof, as three boxes per vehicle. */
+interface Parts {
+  body: THREE.InstancedMesh;
+  glass: THREE.InstancedMesh;
+  roof: THREE.InstancedMesh;
+}
+function setVehicle(p: Parts, i: number, at: { x: number; z: number; yaw: number }, lengthM: number, truck: boolean) {
+  // Forward is −z, so a shift of f metres forward moves by (−sin yaw, −cos yaw)·f.
+  const part = (m: THREE.InstancedMesh, f: number, y: number, w: number, h: number, l: number) =>
+    setBox(m, i, at.x - Math.sin(at.yaw) * f, y, at.z - Math.cos(at.yaw) * f, at.yaw, w, h, l);
+  if (truck) {
+    part(p.body, -0.14 * lengthM, 1.95, 2.5, 2.9, 0.7 * lengthM);
+    part(p.roof, 0.36 * lengthM, 1.5, 2.4, 2.1, 0.24 * lengthM);
+    part(p.glass, 0.4 * lengthM, 2.0, 2.44, 0.7, 0.18 * lengthM);
+  } else {
+    part(p.body, 0, 0.62, 1.85, 0.68, lengthM);
+    part(p.glass, -0.05 * lengthM, 1.18, 1.62, 0.5, 0.54 * lengthM);
+    part(p.roof, -0.07 * lengthM, 1.46, 1.5, 0.08, 0.42 * lengthM);
+  }
+}
+
+/** Where a crashed car comes to rest: slewed across its lane. Looks only, the simulation is unchanged. */
+function slew(id: number) {
+  const r = Math.sin(id * 127.1) * 43758.5453;
+  const u = r - Math.floor(r);
+  return { yaw: (u < 0.5 ? -1 : 1) * (0.2 + 0.5 * u), left: (u - 0.5) * 1.6 };
+}
+
+/** From above, lights are drawn larger and each car wears a ring: red = crashed, green = warned. */
+function Vehicles({ sim, rf, drone }: { sim: () => SimState; rf: RoadFrame; drone: boolean }) {
   const n = SIM.cars;
+  const lightScale = drone ? 1.5 : 1;
   const bodies = useRef<THREE.InstancedMesh>(null);
+  const glass = useRef<THREE.InstancedMesh>(null);
+  const roofs = useRef<THREE.InstancedMesh>(null);
   const tails = useRef<THREE.InstancedMesh>(null);
   const heads = useRef<THREE.InstancedMesh>(null);
-  const markers = useRef<THREE.InstancedMesh>(null);
+  const beams = useRef<THREE.InstancedMesh>(null);
+  const halos = useRef<THREE.InstancedMesh>(null);
+  const beamTex = useMemo(() => beamTexture(), []);
+  const ringTex = useMemo(() => glowTexture(), []);
+  const floor = useMemo(() => floorPlane(), []);
 
   useLayoutEffect(() => {
     // Create the colour attributes before the first render.
-    for (const m of [tails.current, heads.current]) {
-      if (!m) continue;
-      for (let i = 0; i < m.count; i++) m.setColorAt(i, C.off);
+    for (const m of [bodies.current, roofs.current, tails.current, heads.current, beams.current, halos.current]) {
+      if (m) for (let i = 0; i < m.count; i++) m.setColorAt(i, C.off);
     }
-    const b = bodies.current;
-    if (b) for (let i = 0; i < b.count; i++) b.setColorAt(i, C.carBody);
   }, []);
 
   useFrame(() => {
     const s = sim();
     const b = bodies.current;
+    const gl = glass.current;
+    const ro = roofs.current;
     const tl = tails.current;
     const hl = heads.current;
-    const mk = markers.current;
-    if (!b || !tl || !hl || !mk) return;
+    const bm = beams.current;
+    const ha = halos.current;
+    if (!b || !gl || !ro || !tl || !hl || !bm || !ha) return;
     const blink = Math.floor(s.t * 3) % 2 === 0; // 1.5 Hz hazard blinkers
 
     for (let i = 0; i < n; i++) {
       const c = s.cars[i];
       if (!c || c.exited) {
-        b.setMatrixAt(i, HIDDEN);
-        tl.setMatrixAt(2 * i, HIDDEN);
-        tl.setMatrixAt(2 * i + 1, HIDDEN);
-        hl.setMatrixAt(2 * i, HIDDEN);
-        hl.setMatrixAt(2 * i + 1, HIDDEN);
-        mk.setMatrixAt(i, HIDDEN);
+        for (const m of [b, gl, ro, bm, ha]) m.setMatrixAt(i, HIDDEN);
+        for (const m of [tl, hl]) for (const k of [0, 1]) m.setMatrixAt(2 * i + k, HIDDEN);
         continue;
       }
-      const w = c.truck ? 2.5 : 1.8;
-      const h = c.truck ? 3.2 : 1.45;
-      const lat = laneLeftM(c.lane);
-      const mid = placeAt(rf, chainageOf(c.x - c.lengthM / 2), lat);
-      setBox(b, i, mid.x, h / 2 + 0.15, mid.z, mid.yaw, w, h, c.lengthM);
-      b.setColorAt(i, c.truck ? C.truckBody : C.carBody);
+      const rest = c.crashed ? slew(c.id) : { yaw: 0, left: 0 };
+      const mid = placeAt(rf, chainageOf(c.x - c.lengthM / 2), laneLeftM(c.lane) + rest.left);
+      const at = { x: mid.x, z: mid.z, yaw: mid.yaw + rest.yaw };
+      setVehicle({ body: b, glass: gl, roof: ro }, i, at, c.lengthM, c.truck);
+      const paint = PAINT[c.id % PAINT.length]!;
+      b.setColorAt(i, c.truck ? C.cargo : paint);
+      ro.setColorAt(i, c.truck ? C.truckCab : paint);
 
       const hazard = c.crashed || (c.brokenDown && c.v === 0);
       const tailColor = hazard ? (blink ? C.amber : C.off) : c.brakeOn ? C.tailBrake : C.tailDim;
       const headColor = hazard ? (blink ? C.amber : C.off) : C.head;
-      const rear = placeAt(rf, chainageOf(c.x - c.lengthM), lat);
-      const front = placeAt(rf, chainageOf(c.x), lat);
-      const lightY = c.truck ? 1.0 : 0.85;
+      const w = c.truck ? 2.5 : 1.8;
+      const sin = Math.sin(at.yaw);
+      const cos = Math.cos(at.yaw);
       for (const side of [0, 1] as const) {
-        const off = (side === 0 ? 1 : -1) * (w / 2 - 0.25);
-        const r = placeAt(rf, chainageOf(c.x - c.lengthM - 0.03), lat + off);
-        setBox(tl, 2 * i + side, r.x, lightY, r.z, rear.yaw, 0.38 * lightScale, 0.2 * lightScale, 0.06);
+        const off = (side === 0 ? -1 : 1) * (w / 2 - 0.25);
+        const put = (m: THREE.InstancedMesh, f: number, y: number, pw: number, ph: number) =>
+          setBox(m, 2 * i + side, at.x - sin * f + cos * off, y, at.z - cos * f - sin * off, at.yaw, pw, ph, 0.08);
+        put(tl, -c.lengthM / 2 - 0.04, c.truck ? 0.9 : 0.75, 0.42 * lightScale, 0.2 * lightScale);
+        put(hl, c.lengthM / 2 + 0.04, 0.68, 0.36 * lightScale, 0.18 * lightScale);
         tl.setColorAt(2 * i + side, tailColor);
-        const f = placeAt(rf, chainageOf(c.x + 0.03), lat + off);
-        setBox(hl, 2 * i + side, f.x, 0.75, f.z, front.yaw, 0.32 * lightScale, 0.16 * lightScale, 0.06);
         hl.setColorAt(2 * i + side, headColor);
       }
-      if (c.crashed) {
-        const ms = 0.5 * lightScale;
-        setBox(mk, i, mid.x, h + 1.6 * lightScale, mid.z, s.t * 1.2, ms, ms, ms);
+
+      if (hazard) bm.setMatrixAt(i, HIDDEN);
+      else {
+        const f = c.lengthM / 2 + 11;
+        setBox(bm, i, at.x - sin * f, 0.06, at.z - cos * f, at.yaw, 7, 1, 22);
+        bm.setColorAt(i, C.beam);
+      }
+
+      if (drone && (c.crashed || c.warnedAt !== null)) {
+        const size = c.crashed ? 13 : 9;
+        setBox(ha, i, at.x, 0.08, at.z, at.yaw, size * 0.62, 1, size);
+        ha.setColorAt(i, c.crashed ? C.haloCrashed : C.haloWarned);
       } else {
-        mk.setMatrixAt(i, HIDDEN);
+        ha.setMatrixAt(i, HIDDEN);
       }
     }
-    for (const m of [b, tl, hl, mk]) {
+    for (const m of [b, gl, ro, tl, hl, bm, ha]) {
       m.instanceMatrix.needsUpdate = true;
       if (m.instanceColor) m.instanceColor.needsUpdate = true;
     }
@@ -331,7 +435,15 @@ function Vehicles({ sim, rf, lightScale }: { sim: () => SimState; rf: RoadFrame;
     <group>
       <instancedMesh ref={bodies} args={[undefined, undefined, n]} frustumCulled={false}>
         <boxGeometry />
-        <meshStandardMaterial roughness={0.55} metalness={0.3} />
+        <meshStandardMaterial roughness={0.4} metalness={0.15} />
+      </instancedMesh>
+      <instancedMesh ref={glass} args={[undefined, undefined, n]} frustumCulled={false}>
+        <boxGeometry />
+        <meshStandardMaterial color={C.glass} roughness={0.15} metalness={0.4} />
+      </instancedMesh>
+      <instancedMesh ref={roofs} args={[undefined, undefined, n]} frustumCulled={false}>
+        <boxGeometry />
+        <meshStandardMaterial roughness={0.4} metalness={0.15} />
       </instancedMesh>
       <instancedMesh ref={tails} args={[undefined, undefined, 2 * n]} frustumCulled={false}>
         <boxGeometry />
@@ -341,9 +453,11 @@ function Vehicles({ sim, rf, lightScale }: { sim: () => SimState; rf: RoadFrame;
         <boxGeometry />
         <meshBasicMaterial toneMapped={false} />
       </instancedMesh>
-      <instancedMesh ref={markers} args={[undefined, undefined, n]} frustumCulled={false}>
-        <octahedronGeometry />
-        <meshBasicMaterial color={C.marker} toneMapped={false} />
+      <instancedMesh ref={beams} args={[floor, undefined, n]} frustumCulled={false}>
+        <meshBasicMaterial map={beamTex} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
+      </instancedMesh>
+      <instancedMesh ref={halos} args={[floor, undefined, n]} frustumCulled={false}>
+        <meshBasicMaterial map={ringTex} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
       </instancedMesh>
     </group>
   );
@@ -385,7 +499,7 @@ function Oncoming({ rf, sim }: { rf: RoadFrame; sim: () => SimState }) {
     <group>
       <instancedMesh ref={bodies} args={[undefined, undefined, ONCOMING]} frustumCulled={false}>
         <boxGeometry />
-        <meshStandardMaterial color="#3d4549" roughness={0.6} />
+        <meshStandardMaterial color="#9aa4a8" roughness={0.5} />
       </instancedMesh>
       <instancedMesh ref={heads} args={[undefined, undefined, 2 * ONCOMING]} frustumCulled={false}>
         <boxGeometry />
@@ -415,7 +529,7 @@ export function chaseCarId(s: SimState): number {
 
 /** What the camera sees through: chase = the drivers' fog; drone thins it so the queue is visible. */
 export function visualVisibility(shot: Shot, visibilityM: number): number {
-  return shot === 'chase' ? visibilityM : Math.min(1400, Math.max(1000, visibilityM * 30));
+  return shot === 'chase' ? visibilityM : Math.min(700, Math.max(380, visibilityM * 12));
 }
 
 function CameraRig({
@@ -438,7 +552,7 @@ function CameraRig({
 
   useLayoutEffect(() => {
     if (camera instanceof THREE.PerspectiveCamera) {
-      camera.fov = shot === 'drone' ? 17 : 55;
+      camera.fov = shot === 'drone' ? 40 : 55;
       camera.updateProjectionMatrix();
     }
   }, [camera, shot]);
@@ -462,15 +576,14 @@ function CameraRig({
       camera.lookAt(look.x, 1.0, look.z);
       cameraCh.current = ch;
     } else {
-      // High oblique from the left verge, drifting back with the queue after the breakdown.
-      // Long lens from far back: compresses the queue behind the truck into one frame.
-      const drift = reducedMotion ? 0 : Math.min(400, Math.max(0, (s.t - SIM.triggerAtS) * 3));
-      const ch = chainageOf(truck.x - 680 - drift);
-      const p = placeAt(rf, ch, 9);
-      const look = placeAt(rf, chainageOf(truck.x - 200 - drift), -3);
-      camera.position.set(p.x, 85, p.z);
+      // Low drone behind the truck, rising and pulling back as the queue grows.
+      const u = Math.min(1, Math.max(0, (s.t - SIM.triggerAtS) / 60));
+      const k = reducedMotion ? 1 : u * u * (3 - 2 * u);
+      const p = placeAt(rf, chainageOf(truck.x - 62 - 78 * k), 13);
+      const look = placeAt(rf, chainageOf(truck.x - 12 - 32 * k), -1);
+      camera.position.set(p.x, 21 + 17 * k, p.z);
       camera.lookAt(look.x, 0, look.z);
-      cameraCh.current = chainageOf(truck.x - 300 - drift);
+      cameraCh.current = chainageOf(truck.x - 70 - 40 * k);
     }
   });
   return null;
@@ -500,10 +613,12 @@ export function Pane({ runner, which, rf, shot, visibilityM, reducedMotion, labe
       // Fog and bloom are soft anyway; native resolution keeps 60 fps within reach on laptops.
       dpr={1}
     >
-      <hemisphereLight args={[fogColor, '#0b0f10', 0.25]} />
+      {/* Moonlight: strong enough from above to see the road, dim for the drivers' own view. */}
+      <hemisphereLight args={['#a9c4d6', '#1d2a2a', shot === 'drone' ? 1.5 : 0.5]} />
+      <directionalLight position={[-60, 90, 40]} color="#cfe2f2" intensity={shot === 'drone' ? 1.4 : 0.3} />
       <Road rf={rf} />
       <Lamps rf={rf} cameraCh={cameraCh} />
-      <Vehicles sim={sim} rf={rf} lightScale={shot === 'drone' ? 2.6 : 1} />
+      <Vehicles sim={sim} rf={rf} drone={shot === 'drone'} />
       <Oncoming rf={rf} sim={sim} />
       <CameraRig rf={rf} sim={sim} shot={shot} visibilityM={visibilityM} reducedMotion={reducedMotion} cameraCh={cameraCh} />
       <EffectComposer multisampling={0}>

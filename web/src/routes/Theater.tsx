@@ -56,7 +56,7 @@ function Counters({ runner, which, tick }: { runner: React.MutableRefObject<Thea
       </div>
       {which === 'on' && (
         <div>
-          <dt>Median warning</dt>
+          <dt>Typical warning time</dt>
           <dd className="num">{median === null ? '–' : `${Math.round(median)} s`}</dd>
         </div>
       )}

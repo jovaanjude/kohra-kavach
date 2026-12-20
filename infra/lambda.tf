@@ -38,8 +38,9 @@ locals {
     # Beyond INFRA.md: GetItem and UpdateItem on connections hold the proof of movement
     # and the report limit (SPEC.md §14).
     brake = {
-      route = "brake"
-      env   = {}
+      route  = "brake"
+      memory = 1024 # CPU grows with memory, and this one's speed is the warning's speed
+      env    = {}
       allow = [
         { actions = ["dynamodb:GetItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem"], resource = local.connections },
         { actions = ["dynamodb:Query"], resource = local.by_segment },
@@ -126,7 +127,7 @@ resource "aws_lambda_function" "handler" {
   handler          = "index.handler"
   filename         = data.archive_file.lambda[each.key].output_path
   source_code_hash = data.archive_file.lambda[each.key].output_base64sha256
-  memory_size      = 256
+  memory_size      = lookup(each.value, "memory", 256)
   timeout          = 6
 
   environment {

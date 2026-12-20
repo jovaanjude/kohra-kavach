@@ -30,7 +30,7 @@ run "cost_rules" {
   assert {
     condition = length(aws_lambda_function.handler) == 5 && alltrue([
       for f in aws_lambda_function.handler :
-      f.memory_size == 256 && f.timeout == 6 && f.architectures == tolist(["arm64"]) && length(f.vpc_config) == 0
+      f.memory_size <= 1024 && f.timeout == 6 && f.architectures == tolist(["arm64"]) && length(f.vpc_config) == 0
     ])
     error_message = "Lambdas must be the five small arm64 functions, outside any VPC."
   }

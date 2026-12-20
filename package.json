@@ -12,6 +12,7 @@
     "build": "pnpm -r --filter ./packages/** --filter backend --filter web run build",
     "test": "pnpm -r run test",
     "typecheck": "pnpm -r run typecheck",
-    "dev": "pnpm --filter web dev"
+    "dev": "pnpm --filter web dev",
+    "deploy:web": "pnpm --filter scripts deploy-web"
   }
 }

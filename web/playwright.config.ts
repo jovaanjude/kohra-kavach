@@ -12,6 +12,8 @@ export default defineConfig({
   webServer: [
     {
       command: 'pnpm exec vite --port 5198 --strictPort',
+      // Tests never touch a deployed backend.
+      env: { VITE_WS_URL: 'ws://127.0.0.1:8787/prod' },
       url: 'http://localhost:5198',
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,

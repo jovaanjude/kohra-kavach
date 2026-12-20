@@ -7,13 +7,17 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "roads": "tsx build-roads.ts",
-    "voice": "tsx gen-voice.ts"
+    "voice": "tsx gen-voice.ts",
+    "sim-devices": "tsx sim-devices.ts",
+    "deploy-web": "tsx deploy-web.ts"
   },
   "devDependencies": {
     "@aws-sdk/client-polly": "^3.1194.0",
     "@types/node": "^26.6.12",
+    "@types/ws": "^8.18.2",
     "tsx": "^4.23.16",
-    "typescript": "^7.1.2"
+    "typescript": "^7.1.2",
+    "ws": "^8.23.4"
   },
   "dependencies": {
     "@kk/geo": "workspace:^"

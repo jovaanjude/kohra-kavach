@@ -32,3 +32,6 @@ docs/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Written by pnpm deploy:web for your own deployment
+web/src/config/aws.json

@@ -22,3 +22,9 @@ output "distribution_id" {
   description = "CloudFront distribution to invalidate after an upload."
   value       = aws_cloudfront_distribution.web.id
 }
+
+output "ghost_secret" {
+  description = "Signs Fog Theater's ghost tokens at build time. Never shipped to the browser."
+  value       = random_password.ghost_secret.result
+  sensitive   = true
+}

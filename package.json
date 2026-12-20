@@ -1,0 +1,17 @@
+{
+  "name": "kohra-kavach",
+  "private": true,
+  "description": "Earlier fog warnings for Indian expressways: phones ahead tell phones behind when traffic brakes.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "packageManager": "pnpm@9.15.9",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "pnpm -r --filter ./packages/** --filter backend --filter web run build",
+    "test": "pnpm -r run test",
+    "typecheck": "pnpm -r run typecheck",
+    "dev": "pnpm --filter web dev"
+  }
+}

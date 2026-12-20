@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    // Shared by browser and Lambda: no Node or DOM types in src.
+    "types": []
+  },
+  "include": ["src"]
+}

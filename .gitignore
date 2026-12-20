@@ -1,0 +1,34 @@
+# Terraform
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl.bak
+tfplan
+*.tfvars
+!*.tfvars.example
+
+# Secrets
+.env*
+!.env.example
+
+# Build / deps
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+playwright-report/
+test-results/
+
+# Large generated assets (fetched by scripts, see README)
+web/public/tiles/*.pmtiles
+scripts/.cache/
+
+# Planning notes, kept local only (not part of the submission)
+CLAUDE.md
+docs/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

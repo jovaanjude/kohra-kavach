@@ -1,0 +1,42 @@
+{
+  "generatedAt": "2026-12-20T06:41:24.159Z",
+  "attribution": "© OpenStreetMap contributors (ODbL)",
+  "roads": [
+    {
+      "id": "YEW-S",
+      "name": "Yamuna Expressway towards Agra",
+      "shortName": "Yamuna Expwy → Agra",
+      "road": "YEW",
+      "oppositeId": "YEW-N",
+      "lengthM": 165222,
+      "kmFromEnd": false
+    },
+    {
+      "id": "YEW-N",
+      "name": "Yamuna Expressway towards Greater Noida",
+      "shortName": "Yamuna Expwy → Noida",
+      "road": "YEW",
+      "oppositeId": "YEW-S",
+      "lengthM": 165185,
+      "kmFromEnd": true
+    },
+    {
+      "id": "EPE-S",
+      "name": "Eastern Peripheral Expressway towards Palwal",
+      "shortName": "Eastern Peripheral → Palwal",
+      "road": "EPE",
+      "oppositeId": "EPE-N",
+      "lengthM": 22257,
+      "kmFromEnd": false
+    },
+    {
+      "id": "EPE-N",
+      "name": "Eastern Peripheral Expressway towards Kundli",
+      "shortName": "Eastern Peripheral → Kundli",
+      "road": "EPE",
+      "oppositeId": "EPE-S",
+      "lengthM": 22252,
+      "kmFromEnd": true
+    }
+  ]
+}

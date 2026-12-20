@@ -1,0 +1,206 @@
+.kk-theater {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100vh;
+  background: var(--fog-night);
+  color: var(--mist);
+}
+
+.kk-theater-top {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--fog-veil);
+}
+.kk-home {
+  color: var(--mist);
+  font-weight: 700;
+  text-decoration: none;
+}
+.kk-tag {
+  font-size: var(--step--1);
+  color: var(--fog-night);
+  background: var(--mist);
+  border-radius: 3px;
+  padding: 0.05rem 0.45rem;
+}
+.kk-clock {
+  margin-left: auto;
+  color: var(--fog-veil-text);
+}
+
+.kk-panes {
+  display: grid;
+  min-height: 0;
+}
+.kk-panes-2 {
+  grid-template-columns: 1fr 1fr;
+}
+.kk-panes-1 {
+  grid-template-columns: 1fr;
+}
+.kk-pane {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto 7.5rem;
+  min-height: 0;
+}
+.kk-pane + .kk-pane {
+  border-left: 1px solid var(--fog-veil);
+}
+.kk-pane-title {
+  position: absolute;
+  top: 0.75rem;
+  left: 1rem;
+  z-index: 1;
+  margin: 0;
+  font-size: var(--step-1);
+  font-weight: 600;
+  text-shadow: 0 0 6px var(--fog-night);
+  pointer-events: none;
+}
+.kk-canvas {
+  min-height: 0;
+  position: relative;
+}
+.kk-canvas > div {
+  position: absolute !important;
+  inset: 0;
+}
+
+.kk-counters {
+  display: flex;
+  gap: 2.5rem;
+  margin: 0;
+  padding: 0.6rem 1rem 0.2rem;
+}
+.kk-counters div {
+  display: flex;
+  flex-direction: column;
+}
+.kk-counters dt {
+  font-size: var(--step--1);
+  color: var(--fog-veil-text);
+}
+.kk-counters dd {
+  margin: 0;
+  font-size: var(--step-5);
+  font-weight: 700;
+  line-height: 1;
+}
+.kk-danger {
+  color: var(--reflector-red);
+}
+
+.kk-timeline {
+  width: 100%;
+  height: 100%;
+  display: block;
+  padding: 0 0.5rem 0.4rem;
+}
+
+.kk-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem 2rem;
+  padding: 0.6rem 1rem;
+  border-top: 1px solid var(--fog-veil);
+}
+.kk-btn {
+  font: inherit;
+  color: var(--fog-night);
+  background: var(--mist);
+  border: 0;
+  border-radius: 4px;
+  padding: 0.45rem 0.9rem;
+  cursor: pointer;
+}
+.kk-btn-text {
+  background: none;
+  color: var(--mist);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding-inline: 0.2rem;
+}
+.kk-slider {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.kk-slider input {
+  accent-color: var(--sodium);
+  width: 9rem;
+}
+.kk-slider .num {
+  min-width: 4.5rem;
+}
+.kk-toggle {
+  display: flex;
+  gap: 0.9rem;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.kk-toggle legend {
+  float: left;
+  margin-right: 0.6rem;
+  color: var(--fog-veil-text);
+}
+.kk-toggle label {
+  display: flex;
+  gap: 0.3rem;
+  align-items: center;
+}
+.kk-toggle input {
+  accent-color: var(--sodium);
+}
+.kk-toggle input:disabled + * ,
+.kk-toggle label:has(input:disabled) {
+  color: var(--fog-veil-text);
+}
+
+.kk-physics {
+  max-width: 38rem;
+  background: var(--fog-night);
+  color: var(--mist);
+  border: 1px solid var(--fog-veil);
+  padding: 1.5rem;
+}
+.kk-physics::backdrop {
+  background: rgb(35 43 48 / 0.7);
+}
+.kk-physics h2 {
+  margin-top: 0;
+}
+.kk-bars {
+  display: grid;
+  gap: 0.6rem;
+  margin: 1.25rem 0;
+  padding: 1rem;
+  /* fog gradient: clear near, thick far */
+  background: linear-gradient(90deg, rgb(211 218 215 / 0.04), rgb(211 218 215 / 0.35));
+}
+.kk-bar-row {
+  display: grid;
+  grid-template-columns: 9rem 1fr;
+  align-items: center;
+  gap: 0.75rem;
+}
+.kk-bar {
+  height: 1.8rem;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 0.4rem;
+  font-weight: 700;
+}
+.kk-bar-stop {
+  background: var(--mist);
+  color: var(--fog-night);
+}
+.kk-bar-see {
+  background: var(--sodium);
+  color: var(--fog-night);
+}

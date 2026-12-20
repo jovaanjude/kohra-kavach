@@ -50,17 +50,17 @@ Everything is created with Terraform. Each Lambda has its own role with only the
 
 ## Results
 
-**On AWS, Mumbai region** (`scripts/sim-devices.ts`, 20 December 2026). Simulated phones over real WebSocket connections: 4 runs, each with 5 phones behind the braking car and others ahead of it and on the opposite carriageway.
+**On AWS, Mumbai region** (`scripts/sim-devices.ts`, 20 December 2026). Simulated phones over real WebSocket connections: 12 rounds, each with 5 phones behind the braking car and others ahead of it and on the opposite carriageway.
 
 | | |
 |---|---|
-| Phones behind that were warned | 20 of 20 |
+| Phones behind that were warned | 60 of 60 |
 | Phones ahead or on the other side that were warned | 0 |
-| Brake sent to warning received, median | 195 ms |
-| Slowest of the 20 | 344 ms |
-| First warning after a quiet spell (cold start, separate run) | about 1.8 s |
+| Brake sent to warning received, median of all 60 | 68 ms |
+| While the `brake` function is awake (10 rounds) | 53 to 141 ms |
+| First warning after a quiet spell (cold start, 2 rounds) | 606 to 669 ms |
 
-The cold start was measured before the `brake` function was given more memory.
+Fog Theater's Live mode, which starts 12 connections and is often the first call after a quiet spell, has shown between 147 and 1,043 ms.
 
 **In simulation** (Fog Theater: 30 m visibility, 75 km/h, 120 s, seed 2612). Both sides have the same cars and the same breakdown.
 
@@ -73,6 +73,7 @@ This is a traffic model in which every driver has the app and slows down when wa
 ## Limitations
 
 - It has not been tested on a live expressway.
+- It knows which side of the expressway a car is on, not which lane: phone GPS is not accurate enough. Every lane behind the hazard is warned.
 - It helps only where enough drivers use it, and it needs a mobile signal.
 - It covers two expressways: Yamuna, and a short stretch of the Eastern Peripheral.
 - The browser must stay open on the screen. Web apps cannot detect braking in the background.

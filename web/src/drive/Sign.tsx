@@ -1,4 +1,5 @@
 import { signText, type HazardLevel, type LangPref } from '@kk/geo';
+import '../design/sign.css';
 
 /** The green overhead sign: message, distance, instruction. */
 export function Sign({ level, distanceM, pref }: { level: HazardLevel; distanceM: number; pref: LangPref }) {

@@ -3,7 +3,7 @@ import { parseParams } from './params';
 
 describe('parseParams', () => {
   it('defaults: seed 2612, drone shot, 30 m fog, 75 km/h, real time, both panes', () => {
-    expect(parseParams('')).toEqual({ seed: 2612, shot: 'drone', visibilityM: 30, speedKmh: 75, clock: 'realtime', pane: 'both' });
+    expect(parseParams('')).toEqual({ seed: 2612, shot: 'drone', visibilityM: 30, speedKmh: 75, clock: 'realtime', pane: 'both', live: false });
   });
   it.each<[string, Partial<ReturnType<typeof parseParams>>]>([
     ['?shot=chase&seed=7', { shot: 'chase', seed: 7 }],

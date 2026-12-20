@@ -25,6 +25,13 @@
   border-radius: 3px;
   padding: 0.05rem 0.45rem;
 }
+.kk-live {
+  padding: 0.1rem 0.6rem;
+  border: 1px solid var(--mist);
+  border-radius: 3px;
+  font-size: var(--step-1);
+  font-weight: 600;
+}
 .kk-clock {
   margin-left: auto;
   color: var(--fog-veil-text);

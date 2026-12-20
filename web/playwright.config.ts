@@ -1,4 +1,5 @@
 import { defineConfig } from '@playwright/test';
+import { mintGhostToken } from '../backend/src/lib/ghost';
 
 export default defineConfig({
   testDir: 'e2e',
@@ -13,7 +14,11 @@ export default defineConfig({
     {
       command: 'pnpm exec vite --port 5198 --strictPort',
       // Tests never touch a deployed backend.
-      env: { VITE_WS_URL: 'ws://127.0.0.1:8787/prod' },
+      env: {
+        VITE_WS_URL: 'ws://127.0.0.1:8787/prod',
+        // The local backend's fixed secret (backend/dev/main.ts).
+        VITE_GHOST_TOKEN: mintGhostToken('local-only', Date.now() / 1000 + 3600),
+      },
       url: 'http://localhost:5198',
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,

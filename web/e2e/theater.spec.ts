@@ -44,3 +44,20 @@ test('physics card opens from the keyboard and shows SPEC numbers', async ({ pag
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
 });
+
+test('Live mode: simulated drivers are warned only when the backend answers', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto('/theater?net=live&pane=on');
+  const status = page.getByRole('status');
+  await expect(status).toContainText('11 cars connected', { timeout: 20_000 });
+  const warned = page.getByRole('region', { name: 'With Kohra Kavach' }).locator('dd').nth(1);
+  await expect(warned).toHaveText('0');
+  await expect(status).toContainText(/warning received by 11 of 11 cars in \d+ ms \(a local backend\)/, { timeout: 50_000 });
+  await expect(warned).not.toHaveText('0');
+
+  // Replaying at once works, although the first run still holds its connections.
+  await page.getByRole('button', { name: /Replay/ }).click();
+  await expect(status).toContainText('cars connected', { timeout: 20_000 });
+  expect(errors).toEqual([]);
+});

@@ -12,6 +12,8 @@ export interface TheaterParams {
   speedKmh: number;
   clock: ClockMode;
   pane: PaneMode;
+  /** send the truck's brake through the real backend */
+  live: boolean;
 }
 
 export const VIS_RANGE = { min: 20, max: 200, step: 5 } as const;
@@ -37,5 +39,6 @@ export function parseParams(search: string): TheaterParams {
     speedKmh: clamp(num(q, 'speed') ?? SIM.v0Kmh, SPEED_RANGE.min, SPEED_RANGE.max),
     clock: q.get('clock') === 'fixed' ? 'fixed' : q.get('clock') === 'manual' ? 'manual' : 'realtime',
     pane: pane === 'off' || pane === 'on' ? pane : 'both',
+    live: q.get('net') === 'live',
   };
 }

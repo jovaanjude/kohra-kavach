@@ -23,6 +23,12 @@ test-results/
 web/public/tiles/*.pmtiles
 scripts/.cache/
 
+# No video files in the repo. The landing page shows its still image without them.
+*.mp4
+*.webm
+*.mov
+*.srt
+
 # Planning notes, kept local only (not part of the submission)
 CLAUDE.md
 docs/

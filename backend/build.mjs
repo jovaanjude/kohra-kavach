@@ -2,7 +2,7 @@
 // packages/geo and the road JSON files are bundled in, so each zip is self-contained.
 import { build } from 'esbuild';
 import { readdirSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 
 const handlersDir = 'src/handlers';
 const entries = readdirSync(handlersDir).filter((f) => f.endsWith('.ts'));
@@ -25,6 +25,8 @@ await Promise.all(
       sourcemap: false,
       // AWS SDK v3 is provided by the nodejs22.x runtime.
       external: ['@aws-sdk/*'],
+      // Road geometry is shared with the web app.
+      alias: { '#roads': resolve('../web/public/roads') },
       banner: {
         js: "import { createRequire } from 'module'; const require = createRequire(import.meta.url);",
       },

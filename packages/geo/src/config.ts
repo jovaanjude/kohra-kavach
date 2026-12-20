@@ -169,6 +169,14 @@ export const ABUSE = {
   proofPositions: 3,
   /** s. Window for proof of movement. */
   proofWindowS: 120,
+  /** s. A connection must be at least this old (server clock) before it can report, so a movement history cannot be sent in one burst. Fog Theater's truck brakes 12 s in. */
+  minConnectionAgeS: 10,
+  /** s. Positions are stored this often while the 500 m segment is unchanged: four per proof window, so slow cars can still prove movement. */
+  positionLogIntervalS: 25,
+  /** s. Until a connection has `proofPositions` stored, store them this far apart. */
+  positionLogFirstS: 2,
+  /** Positions kept per connection; covers the proof window even at top speed. */
+  positionLogMax: 16,
   /** Max ghost connections at a time (Fog Theater Live mode). */
   maxGhosts: 12,
   /** m/s. Proof of movement: consecutive positions must imply a speed below this (≈ 250 km/h). */

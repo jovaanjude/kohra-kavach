@@ -3,7 +3,7 @@ import { pointAt } from '@kk/geo';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 import { snapIndex } from '../src/lib/roads';
-import { SECRET, startDynamo, startGateway } from './localStack';
+import { SECRET, startDynamo, startGateway } from '../dev/localStack';
 
 let dynamo: Awaited<ReturnType<typeof startDynamo>>;
 let gw: Awaited<ReturnType<typeof startGateway>>;

@@ -9,10 +9,18 @@ export default defineConfig({
     // Software WebGL so the smoke tests run the same on any machine or CI runner.
     launchOptions: { args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] },
   },
-  webServer: {
-    command: 'pnpm exec vite --port 5198 --strictPort',
-    url: 'http://localhost:5198',
-    reuseExistingServer: !process.env.CI,
-    timeout: 60_000,
-  },
+  webServer: [
+    {
+      command: 'pnpm exec vite --port 5198 --strictPort',
+      url: 'http://localhost:5198',
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+    {
+      command: 'pnpm --filter backend dev',
+      port: 8787,
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+  ],
 });

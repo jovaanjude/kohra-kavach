@@ -6,9 +6,11 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "roads": "tsx build-roads.ts"
+    "roads": "tsx build-roads.ts",
+    "voice": "tsx gen-voice.ts"
   },
   "devDependencies": {
+    "@aws-sdk/client-polly": "^3.1194.0",
     "@types/node": "^26.6.12",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2"

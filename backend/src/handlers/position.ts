@@ -1,20 +1,31 @@
 /**
- * position: keep the connection's segment current and clear hazards that cars drive
- * past at speed (SPEC §5, §6). Most messages cause no write.
+ * position: keep the connection's segment current, warn cars that arrive after a
+ * hazard was announced, and clear hazards that cars drive past at speed (SPEC §5, §6).
+ * Most messages cause no write.
  */
 import { UpdateCommand } from '@aws-sdk/lib-dynamodb';
-import { ABUSE, CLUSTER, hasProofOfMovement, registerPass, segmentOf, type PositionLog } from '@kk/geo';
+import {
+  ABUSE,
+  CLUSTER,
+  FANOUT,
+  hasProofOfMovement,
+  registerPass,
+  segmentOf,
+  type Hazard,
+  type PositionLog,
+} from '@kk/geo';
 import { isOnCarriageway } from '../lib/carriageways';
 import {
   broadcast,
   connectionsBehind,
   connectionTtl,
+  deleteConnection,
   getConnection,
   isConditionFailure,
   observers,
 } from '../lib/connections';
 import { lambdaContext, OK, type Ctx, type WsEvent, type WsResult } from '../lib/context';
-import { activeHazards, addPasser, deleteHazard } from '../lib/hazards';
+import { activeHazards, addPasser, deleteHazard, hazardMessage } from '../lib/hazards';
 import { log } from '../lib/log';
 import { parsePosition, type PositionMsg } from '../lib/messages';
 import { keyFor } from '../lib/realm';
@@ -40,14 +51,51 @@ export function nextLog(prev: readonly PositionLog[], m: PositionMsg): PositionL
   return [...prev, entry].slice(-ABUSE.positionLogMax);
 }
 
-async function clearPassedHazards(ctx: Ctx, realm: string, from: PositionLog, m: PositionMsg): Promise<void> {
+/** m. A reporter is not warned about the spot it reported itself. */
+const OWN_HAZARD_M = 50;
+
+/**
+ * The brake Lambda warns the cars that are behind at that moment. A car entering a new
+ * segment later gets the hazards ahead of it here; the phone ignores ones it already has.
+ */
+async function warnLateArrival(
+  ctx: Ctx,
+  connectionId: string,
+  realm: string,
+  from: PositionLog | undefined,
+  m: PositionMsg,
+  hazards: readonly Hazard[],
+): Promise<void> {
+  let newlyWarned = 0;
+  for (const h of hazards) {
+    const ahead = h.chainage - m.chainage;
+    if (ahead <= 0 || ahead > FANOUT.queryBehindM) continue;
+    if (ahead <= OWN_HAZARD_M && h.deviceIds.includes(m.deviceId)) continue;
+    if ((await ctx.post(connectionId, hazardMessage(h, realm, ctx.now()))) === 'gone') {
+      await deleteConnection(ctx, connectionId);
+      return;
+    }
+    // Count each car once, as it comes within warning range.
+    const wasOutside = from !== undefined && h.chainage - from.chainage > FANOUT.warnRangeM;
+    if (wasOutside && ahead <= FANOUT.warnRangeM) newlyWarned++;
+  }
+  await addStats(ctx, realm, { carsWarned: newlyWarned });
+}
+
+async function clearPassedHazards(
+  ctx: Ctx,
+  realm: string,
+  from: PositionLog,
+  m: PositionMsg,
+  hazards: readonly Hazard[],
+): Promise<void> {
   // Clearing removes a warning, so the distance covered must agree with the claimed speed.
   const averageKmh = ((m.chainage - from.chainage) / ((m.ts - from.ts) / 1000)) * 3.6;
   const speedKmh = Math.min(m.speedKmh, averageKmh);
   if (speedKmh <= CLUSTER.clearPassSpeedKmh) return;
 
   const key = keyFor(realm, m.carriagewayId);
-  for (const h of await activeHazards(ctx, key)) {
+  for (const h of hazards) {
     const pass = {
       deviceId: m.deviceId,
       carriagewayId: m.carriagewayId,
@@ -108,9 +156,16 @@ export async function position(ctx: Ctx, event: WsEvent): Promise<WsResult> {
     throw e;
   }
 
-  const from = prev[prev.length - 1];
-  if (from?.carriagewayId === m.carriagewayId && hasProofOfMovement(next, m.carriagewayId, m.ts)) {
-    await clearPassedHazards(ctx, conn.realm, from, { ...m, deviceId: conn.deviceId ?? m.deviceId });
+  const hazards = await activeHazards(ctx, keyFor(conn.realm, m.carriagewayId));
+  if (hazards.length === 0) return OK;
+  const last = prev[prev.length - 1];
+  const from = last?.carriagewayId === m.carriagewayId ? last : undefined;
+  const me = { ...m, deviceId: conn.deviceId ?? m.deviceId };
+  if (!from || segmentOf(from.chainage) !== segmentOf(m.chainage)) {
+    await warnLateArrival(ctx, connectionId, conn.realm, from, me, hazards);
+  }
+  if (from && hasProofOfMovement(next, m.carriagewayId, m.ts)) {
+    await clearPassedHazards(ctx, conn.realm, from, me, hazards);
   }
   return OK;
 }

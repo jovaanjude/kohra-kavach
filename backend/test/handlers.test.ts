@@ -10,7 +10,7 @@ import { position } from '../src/handlers/position';
 import type { Ctx } from '../src/lib/context';
 import { mintGhostToken } from '../src/lib/ghost';
 import { snapIndex } from '../src/lib/roads';
-import { SECRET, startDynamo } from './localStack';
+import { SECRET, startDynamo } from '../dev/localStack';
 
 type Msg = Record<string, unknown> & { type: string };
 
@@ -288,6 +288,44 @@ describe('brake fan-out', () => {
     for (const s of [45, 30, 15, 5]) await sendPos('lead', H - 75 * KMH * s, 75, 'YEW-S', 'device-lead', now - s * 1000);
     await sendBrake('lead', H);
     expect(hazardsTo('behind')).toHaveLength(1);
+  });
+});
+
+describe('late arrivals', () => {
+  it('a car that reaches the area after the alert is warned, and counted once', async () => {
+    await drive([
+      { id: 'lead', at: H },
+      { id: 'late', at: H - 3200 },
+    ]);
+    await sendBrake('lead', H);
+    expect(hazardsTo('late')).toHaveLength(0);
+    for (const ahead of [2450, 1990, 1450]) {
+      now += 25_000;
+      await sendPos('late', H - ahead, 75);
+    }
+    const got = hazardsTo('late');
+    expect(got.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(got.map((m) => m.hazardId)).size).toBe(1);
+    expect(await stats()).toMatchObject({ carsWarned: 1 });
+  });
+
+  it('a phone that connects near an active hazard hears about it at once', async () => {
+    await drive([{ id: 'lead', at: H }]);
+    await sendBrake('lead', H);
+    await open('new');
+    await sendPos('new', H - 700, 75);
+    expect(hazardsTo('new')).toHaveLength(1);
+  });
+
+  it('cars past it, on the other side, or after it expires hear nothing', async () => {
+    await drive([{ id: 'lead', at: H }]);
+    await sendBrake('lead', H);
+    for (const id of ['past', 'opposite', 'tooLate']) await open(id);
+    await sendPos('past', H + 100, 75);
+    await sendPos('opposite', snapIndex.byId.get('YEW-N')!.lengthM - H - 700, 75, 'YEW-N');
+    now += 91_000;
+    await sendPos('tooLate', H - 700, 75);
+    for (const id of ['past', 'opposite', 'tooLate']) expect(hazardsTo(id), id).toHaveLength(0);
   });
 });
 

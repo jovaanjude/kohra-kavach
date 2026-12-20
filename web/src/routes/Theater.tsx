@@ -9,17 +9,7 @@ import { TheaterRunner } from '../theater/runner';
 import { Pane, type Shot, type Which } from '../theater/Scene';
 import { Timeline } from '../theater/Timeline';
 import '../theater/theater.css';
-
-function useReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const on = () => setReduced(mq.matches);
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
-  }, []);
-  return reduced;
-}
+import { useReducedMotion } from '../lib/useReducedMotion';
 
 /** Load the real YEW-S geometry for the simulated stretch, origin at the breakdown truck. */
 function useRoadFrame(): { rf: RoadFrame | null; error: string | null } {

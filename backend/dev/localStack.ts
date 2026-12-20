@@ -97,7 +97,7 @@ export async function startDynamo() {
 const routes = { position, brake, observe } as const;
 
 /** `ctx.post` is replaced by the real ApiGatewayManagementApi client, pointed at this server. */
-export async function startGateway(base: Omit<Ctx, 'post'>) {
+export async function startGateway(base: Omit<Ctx, 'post'>, listenPort = 0) {
   const sockets = new Map<string, WebSocket>();
   const errors: unknown[] = [];
   const pending = new Set<Promise<unknown>>();
@@ -122,7 +122,7 @@ export async function startGateway(base: Omit<Ctx, 'post'>) {
     });
   });
   const wss = new WebSocketServer({ noServer: true });
-  await new Promise<void>((r) => http.listen(0, '127.0.0.1', r));
+  await new Promise<void>((r) => http.listen(listenPort, '127.0.0.1', r));
   const ctx: Ctx = {
     ...base,
     post: apiGatewayPoster(`http://127.0.0.1:${port(http)}/prod`, { region, credentials }),
